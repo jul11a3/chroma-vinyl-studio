@@ -1,7 +1,12 @@
-export const styles = { clear: '透明胶', splash: '溅射盘', liquid: '液体盘' };
+import {drawLayeredOil} from './layered-oil.js';
+import {drawSpray, spraySettings} from './spray.js';
+import {drawWaterFill} from './water-fill.js';
+import {drawLiquidLabel, restPose} from './liquid.js';
+export const liquidEffect = design => design.liquidEffect === 'water' ? 'water' : 'metaballs';
+export const styles = { clear: '透明胶', splash: '喷溅盘', liquid: '液体盘' };
 const TAU = 2 * Math.PI;
 export const example = {
-  colors: ['#53e2dc', '#fa287e', '#b272f3', '#29264f'], style: 'splash',
+  colors: ['#32cbd2', '#ff0871', '#67e0e1', '#237f96'], style: 'splash',
   density: 58, opacity: 88, label: 'CHROMA', seed: 42817,
   source: 'inspiration.jpg', name: '示例灵感图', brightness: 58
 };
@@ -14,15 +19,28 @@ function seeded(seed) {
 export function generate(design, locked) {
   return Array.from({ length: 3 }, (_, index) => {
     const colors = [...design.colors];
-    if (!locked && index > 0) {
+    if (!locked && design.style === 'clear' && index > 0) {
       const firstAccent = colors.splice(1, 1)[0];
       colors.splice(index === 1 ? 2 : 3, 0, firstAccent);
       if (index === 2) [colors[1], colors[2]] = [colors[2], colors[1]];
     }
     const shift = () => Math.round(Math.random() * 18) - 9;
     const clamp = (value) => Math.min(100, Math.max(0, value));
+    const seed = Math.floor(Math.random() * 4294967296);
+    if (design.style === 'liquid' && liquidEffect(design) === 'metaballs') {
+      const ballCount = design.ballCount ?? 15;
+      const gooeyness = design.gooeyness ?? .75;
+      const offset = index === 0 ? 0 : index === 1 ? -1 : 1;
+      return {...design, colors, seed,
+        ballCount: Math.max(0, Math.min(50, ballCount + offset * 3)),
+        gooeyness: clamp(Math.round(gooeyness * 100) + offset * 12) / 100};
+    }
+    if (design.style === 'splash') {
+      const settings = spraySettings(design);
+      return {...design, ...settings, colors, seed, randomSeed: seed & 65535};
+    }
     return {...design, colors, density: clamp(design.density + shift()),
-      opacity: clamp(design.opacity + shift()), seed: Math.floor(Math.random() * 4294967296)};
+      opacity: clamp(design.opacity + shift()), seed};
   });
 }
 function oval(g, x, y, w, h, angle, color) {
@@ -30,48 +48,6 @@ function oval(g, x, y, w, h, angle, color) {
   g.beginPath();
   g.ellipse(x, y, w, h, angle, 0, TAU);
   g.fill();
-}
-function splatter(g, random, colors, density) {
-  const rays = Array.from({length: 26}, () => random() * TAU);
-  for (let i = 0; i < density * 790; i++) {
-    const ray = rays[i % rays.length];
-    const r = 133 + 305 * Math.sqrt(random());
-    const a = ray + (random() - .5) * (.04 + (440 - r) / 1030);
-    const x = 450 + Math.cos(a) * r;
-    const y = 450 + Math.sin(a) * r;
-    const size = .7 + Math.pow(random(), 5) * (9 + r / 36);
-    g.globalAlpha = .30 + random() * .62;
-    oval(g, x, y, size * (1.1 + random() * 1.5), size * (.31 + random() * .52),
-      a + (random() - .5) * .5, colors[i % 7 < 5 ? 1 : 2 + i % 2]);
-    if (size > 8) {
-      g.globalAlpha = .2;
-      oval(g, x - 1, y - 1, size * .7, size * .22, a, '#ffffff');
-    }
-  }
-}
-function liquid(g, random, colors, density) {
-  const phase = random() * TAU;
-  const count = Math.round(density * 47);
-  for (let i = 0; i < count; i++) {
-    const offset = i * TAU / count;
-    const swell = 10 + random() * 38;
-    g.globalAlpha = .20 + random() * .53;
-    g.fillStyle = colors[1 + i % 3];
-    g.beginPath();
-    for (let edge = 0; edge < 2; edge++) {
-      for (let j = 0; j <= 70; j++) {
-        const r = 8 + (edge ? 70 - j : j) * 6.7;
-        const width = Math.sin(r * .016 + phase + offset) * .53 + .8;
-        const a = offset + .8 * Math.sin(r * .007 + phase) +
-          .19 * Math.cos(r * .018 + offset * 3) + edge * width * swell / (r + 65);
-        const x = 450 + r * Math.cos(a);
-        const y = 450 + r * Math.sin(a);
-        if (!edge && !j) g.moveTo(x, y);
-        else g.lineTo(x, y);
-      }
-    }
-    g.fill();
-  }
 }
 function translucent(g, random, colors, density) {
   g.globalCompositeOperation = 'source-atop';
@@ -87,13 +63,19 @@ function translucent(g, random, colors, density) {
   }
   g.globalCompositeOperation = 'source-over';
 }
-export function draw(canvas, design) {
+export function draw(canvas, design, pose = restPose, shellOnly = false, resolution = canvas.width) {
   const g = canvas.getContext('2d');
   const {colors, seed, label, style, opacity, density, brightness} = design;
   const random = seeded(seed);
   const scale = canvas.width / 900;
   g.setTransform(scale, 0, 0, scale, 0, 0);
   g.clearRect(0, 0, 900, 900);
+  if (style === 'liquid') {
+    if (liquidEffect(design) === 'water') drawWaterFill(g, design, pose, resolution);
+    else drawLayeredOil(g, design, pose);
+    drawLiquidLabel(g, label);
+    return;
+  }
   g.save();
   g.beginPath();
   g.arc(450, 450, 437, 0, TAU);
@@ -107,8 +89,7 @@ export function draw(canvas, design) {
   g.fillStyle = base;
   g.fillRect(0, 0, 900, 900);
   g.save();
-  if (style === 'splash') splatter(g, random, colors, density / 100);
-  if (style === 'liquid') liquid(g, random, colors, density / 100);
+  if (style === 'splash') drawSpray(g, design, resolution);
   if (style === 'clear') translucent(g, random, colors, density / 100);
   g.restore();
   g.globalAlpha = 1;
