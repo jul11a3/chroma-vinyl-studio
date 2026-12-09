@@ -1,10 +1,10 @@
-import {editor} from './studio.js';
-import {analyze, draw, example, generate} from './record.js';
+import {editor} from './studio.js?v=pvc-20261209';
+import {analyze, draw, example, generate} from './record.js?v=pvc-20261209';
 
 const $ = id => document.getElementById(id);
 const on = (id, fn) => $(id).addEventListener('click', fn);
 const samples = ['Surrender','Cross','蓝色漩涡','山野漫游','头盔','青色光环','For That Beautiful Feeling','晨雾','In Silico','Nocturnal'].map((title, i) => ({
-  id:'sample-' + (i + 1), title, cover:'covers/cover-' + (i+1) + '.jpg', sample:true,
+  id:'sample-' + (i + 1), title, cover:i===4?'covers/cover-5-ram.jpg':'covers/cover-' + (i+1) + '.jpg', sample:true,
   artist:({0:'The Chemical Brothers',1:'Justice',6:'The Chemical Brothers',8:'Pendulum'})[i] || ''
 }));
 const audio = $('audio');
@@ -12,6 +12,7 @@ audio.volume = .7;
 let albums = [], hidden = [], selected = samples[0].id, filter = 'all';
 let scene = 'gallery', draft, dirty = false, mounted, activeTrack, audioURL, playing = false;
 let toastTimer, undo, loadingAlbum = 0, busy = false;
+let albumTransition;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const db = new Promise((resolve,reject) => {
   const request = indexedDB.open('chroma-studio',1);
@@ -72,6 +73,15 @@ $('confirm-dialog').addEventListener('close',()=>{
   resolve?.($('confirm-dialog').returnValue);
 });
 const visibleAlbums = () => filter === 'mine' ? albums : [...albums,...samples.filter(a=>!hidden.includes(a.id))];
+function replaceOldHelmetCover(album) {
+  const update = source => typeof source === 'string' && /(?:^|\/)covers\/cover-5\.jpg(?:[?#].*)?$/.test(source)
+    ? 'covers/cover-5-ram.jpg' : source;
+  return {
+    ...album,
+    cover: update(album.cover),
+    ...(album.design ? {design: {...album.design, source: update(album.design.source)}} : {})
+  };
+}
 function renderShelf() {
   const list=visibleAlbums();
   if (!list.some(a=>a.id===selected)) selected=list[0]?.id;
@@ -202,6 +212,7 @@ on('open-album',()=>openAlbum(selectedAlbum()));
 on('restore-samples',async()=>{if(await persist(albums,[])){filter='all';renderShelf();toast('已恢复示例封面');}});
 
 function show(name) {
+  if (name !== 'editor') finishAlbumTransition();
   if(scene==='editor' && name!=='editor') {
     editor.suspend();
     draft=null;
@@ -213,12 +224,16 @@ function show(name) {
   $('gallery').hidden=name==='player';
   $('editor').hidden=name!=='editor';
   $('player').hidden=name!=='player';
-  shelf.hidden=name==='editor';
-  document.querySelector('.gallery-controls').hidden=name==='editor';
+  // Editing is an overlay on the album shelf, so the underlying layout stays put.
+  shelf.hidden=false;
+  $('gallery').classList.toggle('editing-album',name==='editor');
+  shelf.inert=name==='editor';
+  const galleryControls=document.querySelector('.gallery-controls');
+  galleryControls.inert=name==='editor';
   $('nav-gallery').toggleAttribute('aria-current',name!=='player');
   $('nav-player').toggleAttribute('aria-current',name==='player');
   $(name==='player'?'nav-player':'nav-gallery').setAttribute('aria-current','page');
-  window.scrollTo(0,0);
+  if(name==='player') window.scrollTo(0,0);
   renderPlayer();
 }
 function markDirty(value) {
@@ -230,6 +245,7 @@ document.addEventListener('design-changed',()=>{
   queueMicrotask(()=>{if(scene==='editor') $('editor-cover').src=editor.get().source;});
 });
 function showEditor(album, design) {
+  const origin = scene === 'gallery' ? captureAlbumTransition(album.id) : null;
   draft={...album,tracks:[...(album.tracks || [])]};
   if(mounted?.id===album.id) audio.pause();
   $('editor-cover').src=album.cover;
@@ -240,7 +256,63 @@ function showEditor(album, design) {
   panel.classList.remove('drawing-record');
   void panel.offsetWidth;
   panel.classList.add('drawing-record');
+  animateAlbumCover(origin);
   markDirty(!album.design);
+}
+
+function finishAlbumTransition() {
+  if (!albumTransition) return;
+  albumTransition.animation?.cancel();
+  for (const copy of albumTransition.copies) copy.remove();
+  albumTransition = null;
+}
+
+function captureAlbumTransition(id) {
+  finishAlbumTransition();
+  closeOpening();
+  const cards = [...$('cards').children];
+  const target = cards.find(card => card.dataset.id === id);
+  if (!target) return null;
+  const origin = target.getBoundingClientRect();
+  if (reduced.matches) return origin;
+  const copies = [];
+  for (const card of cards) {
+    if (card === target || card.hidden) continue;
+    const bounds = card.getBoundingClientRect();
+    if (bounds.right < 0 || bounds.left > innerWidth || bounds.bottom < 0) continue;
+    const copy = card.firstElementChild.cloneNode();
+    copy.alt = '';
+    copy.setAttribute('aria-hidden', 'true');
+    copy.className = 'withdrawing-cover';
+    Object.assign(copy.style, {
+      left: bounds.left + 'px', top: bounds.top + 'px',
+      width: bounds.width + 'px', height: bounds.height + 'px'
+    });
+    document.body.append(copy);
+    copies.push(copy);
+    const animation = copy.animate([
+      {transform: 'translate(0, 0) scale(1)', opacity: .85},
+      {transform: `translate(${origin.left - bounds.left}px, ${origin.top - bounds.top}px) scale(.2)`, opacity: 0}
+    ], {duration: 150, easing: 'cubic-bezier(.3,0,.7,1)', fill: 'forwards'});
+    animation.finished.then(() => copy.remove()).catch(() => copy.remove());
+  }
+  albumTransition = {copies};
+  return origin;
+}
+
+function animateAlbumCover(origin) {
+  if (!origin || reduced.matches) return;
+  const cover = $('editor-cover');
+  const destination = cover.getBoundingClientRect();
+  const animation = cover.animate([
+    {transformOrigin: '0 0', transform: `translate(${origin.left - destination.left}px, ${origin.top - destination.top}px) scale(${origin.width / destination.width})`},
+    {transformOrigin: '0 0', transform: 'translate(0, 0) scale(1)'}
+  ], {duration: 500, easing: 'cubic-bezier(.22,.75,.2,1)'});
+  albumTransition ??= {copies: []};
+  albumTransition.animation = animation;
+  animation.finished.then(() => {
+    if (albumTransition?.animation === animation) finishAlbumTransition();
+  }).catch(() => {});
 }
 async function openAlbum(album) {
   if(!album || busy) return;
@@ -313,6 +385,7 @@ async function go(name){
   show(name);
 }
 on('nav-gallery',()=>go('gallery'));
+on('back-to-shelf',()=>go('gallery'));
 on('nav-player',()=>go('player'));
 on('mini-open',()=>go('player'));
 on('edit-playing',()=>openAlbum(mounted));
@@ -586,7 +659,7 @@ renderShelf();
 renderPlayer();
 try {
   const state=await store('readonly');
-  if(state){albums=state.albums||[];hidden=state.hidden||[];undo=state.undo;$('undo-bar').hidden=!undo;}
+  if(state){albums=(state.albums||[]).map(replaceOldHelmetCover);hidden=state.hidden||[];undo=state.undo;if(undo?.album)undo.album=replaceOldHelmetCover(undo.album);$('undo-bar').hidden=!undo;}
   else {
     const legacy=JSON.parse(localStorage.getItem('chroma-collection-1')||'[]');
     if(legacy.length){

@@ -1,13 +1,14 @@
-import {drawLayeredOil} from './layered-oil.js';
-import {drawSpray, spraySettings} from './spray.js';
-import {drawWaterFill} from './water-fill.js';
-import {drawLiquidLabel, restPose} from './liquid.js';
+import {drawLayeredOil} from './layered-oil.js?v=pvc-20261209';
+import {drawPressedVinyl} from './pressed-vinyl.js?v=pvc-20261209';
+import {drawSpray, spraySettings} from './spray.js?v=pvc-20261209';
+import {drawWaterFill} from './water-fill.js?v=pvc-20261209';
+import {drawLiquidLabel, restPose} from './liquid.js?v=pvc-20261209';
 export const liquidEffect = design => design.liquidEffect === 'water' ? 'water' : 'metaballs';
 export const styles = { clear: '透明胶', splash: '喷溅盘', liquid: '液体盘' };
 const TAU = 2 * Math.PI;
 export const example = {
   colors: ['#32cbd2', '#ff0871', '#67e0e1', '#237f96'], style: 'splash',
-  density: 58, opacity: 88, label: 'CHROMA', seed: 42817,
+  density: 35, sprayDensity: .35, opacity: 88, label: 'CHROMA', seed: 42817,
   source: 'inspiration.jpg', name: '示例灵感图', brightness: 58
 };
 function seeded(seed) {
@@ -70,6 +71,10 @@ export function draw(canvas, design, pose = restPose, shellOnly = false, resolut
   const scale = canvas.width / 900;
   g.setTransform(scale, 0, 0, scale, 0, 0);
   g.clearRect(0, 0, 900, 900);
+  if (style === 'splash') {
+    drawPressedVinyl(g, design, resolution);
+    return;
+  }
   if (style === 'liquid') {
     if (liquidEffect(design) === 'water') drawWaterFill(g, design, pose, resolution);
     else drawLayeredOil(g, design, pose);

@@ -44,10 +44,28 @@ body[data-scene=gallery]{background:#fff}
 #gallery #disc { display:block; width:calc(100% * 450 / 437); height:auto; max-width:none; left:-1.49%; top:-1.49%; animation:none; }
 #gallery .drawing-record .extracted-disc { animation:pull-record .82s .09s cubic-bezier(.2,.78,.25,1) both; }
 #gallery .drawing-record .tool-window { animation:show-toolbox .23s .91s both; }
-#gallery #tool-handle { justify-content:flex-start; gap:14px; }
+#gallery #tool-handle { justify-content:space-between; gap:8px; }
+#gallery #tool-handle > span { flex:1; text-align:center; font-size:14px; white-space:nowrap; }
+#gallery #back-to-shelf { font-size:13px; cursor:pointer; }
 #gallery #delete-editor { color:#943d36; font-size:13px; cursor:pointer; }
 @keyframes pull-record { from{transform:translateX(calc(-100% - 12px));} to{transform:translateX(0);} }
 @keyframes show-toolbox { from{opacity:0;visibility:hidden;transform:translateY(8px);} to{opacity:1;visibility:visible;transform:none;} }
 @media(max-width:1050px) and (min-width:761px){ #gallery .editor-stage { --object-size:min(28vw,40dvh); margin-right:280px; } }
 @media(max-width:760px){ #gallery .editor-stage { --object-size:min(42vw,38dvh); min-height:45dvh; margin:0; } #gallery .tool-window { margin-top:0; } }
 @media(prefers-reduced-motion:reduce){ #gallery .drawing-record .extracted-disc,#gallery .drawing-record .tool-window{animation:none!important;} }
+.withdrawing-cover { position:fixed; z-index:30; object-fit:cover; pointer-events:none; border-radius:2px; }
+#gallery.editing-album > .shelf,
+#gallery.editing-album > .gallery-controls { visibility:hidden; pointer-events:none; }
+#gallery #editor { position:fixed; inset:76px 0 0; z-index:7; width:100%; margin:0; overflow:auto; background:#fff; }
+#gallery #editor .editor-stage { width:calc(92% - 325px); margin:0 0 0 4%; min-height:calc(100dvh - 76px); }
+@media(max-width:1050px) and (min-width:761px){ #gallery #editor .editor-stage {width:calc(92% - 280px);} }
+@media(max-width:760px){
+  #gallery #editor {top:64px; padding:0 4% 20px;}
+  #gallery #editor .editor-stage {width:100%;margin:0;min-height:43dvh;}
+  #gallery #editor .tool-window {width:100%;margin:0;}
+}
+#gallery .editor-stage { container-type:inline-size; }
+.open-album-pair { --object-size:min(calc((100cqw - 12px) / 2),43dvh,440px); }
+#gallery .drawing-record .extracted-disc { animation-delay:.52s; }
+#gallery .drawing-record .tool-window { animation-delay:1.36s; }
+@media(max-width:760px){ .open-album-pair { --object-size:min(calc((100cqw - 12px) / 2),38dvh); } }
