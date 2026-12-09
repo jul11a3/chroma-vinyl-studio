@@ -1,11 +1,11 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="翻看专辑，亲手设计一张彩胶，再放上唱片机播放你的音乐。"><title>CHROMA 彩胶工坊</title><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="metaballs-preview.css"><script type="module" src="app.js"></script></head><body data-scene="gallery">
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="翻看专辑，亲手设计一张彩胶，再放上唱片机播放你的音乐。"><title>CHROMA 彩胶工坊</title><link rel="stylesheet" href="app.css?v=inline-tools-3"><link rel="stylesheet" href="metaballs-preview.css"><script type="module" src="app.js?v=pvc-20261209"></script></head><body data-scene="gallery">
 
 <header class="top"><a href="#gallery" class="brand"><span class="brand-disc"></span><span>CHROMA<small>彩胶工坊</small></span></a><nav aria-label="场景导航"><button id="nav-gallery" aria-current="page">专辑架</button><button id="nav-player">唱片机</button></nav><button id="add-album" class="upload-main">＋ <span>上传专辑</span></button></header>
 <main><section id="gallery" class="scene"><div id="shelf" class="shelf" tabindex="0" role="region" aria-label="专辑架，可用左右方向键翻看"><div id="cards" class="cards"></div><button id="skip-opening" class="subtle">跳过开场</button><div id="shelf-empty" hidden><h2>下一张唱片，由你定义。</h2><p>上传一张封面，开始第一张彩胶。</p><button id="empty-upload" class="primary">上传专辑</button></div></div>
 <div class="gallery-controls"><div class="shelf-toolbar"><div class="filters" role="group" aria-label="筛选专辑"><button data-filter="all" aria-pressed="true">全部专辑 <span id="album-count">10</span></button><button data-filter="mine" aria-pressed="false">我的作品 <span id="saved-count">0</span></button></div><button id="restore-samples" class="subtle" hidden>恢复示例</button></div><div class="album-caption"><div><p id="album-origin" class="eyebrow">示例专辑</p><h2 id="album-title">Surrender</h2><p id="album-artist">The Chemical Brothers</p></div><div class="album-buttons"><button id="prev-album" class="round" aria-label="上一张专辑">‹</button><span id="album-position" class="mono">01 / 10</span><button id="next-album" class="round" aria-label="下一张专辑">›</button><button id="open-album" class="primary">打开专辑</button><button id="delete-album" class="icon-button" aria-label="删除当前专辑">×</button></div></div>
 <footer class="gallery-footer"><span>滚动、拖动或左右滑动，翻看专辑</span></footer></div>
 <section id="editor" aria-label="专辑预览与编辑" hidden><div class="editor-stage"><div class="open-album-pair"><img id="editor-cover" alt="当前专辑封面"><div class="extracted-disc"><canvas id="disc" width="900" height="900" role="img" aria-label="当前设计的彩色唱片"></canvas></div></div></div>
-<aside id="tool-window" class="tool-window" aria-label="浮窗编辑工具"><div id="tool-handle" class="tool-handle"><button id="delete-editor" type="button">删除专辑</button><span>彩胶工具箱</span></div><div class="tool-body">
+<aside id="tool-window" class="tool-window" aria-label="浮窗编辑工具"><div id="tool-handle" class="tool-handle"><button id="back-to-shelf" type="button" aria-label="返回专辑架">返回</button><span>彩胶工具箱</span><button id="delete-editor" type="button">删除专辑</button></div><div class="tool-body">
 <section class="control-section">
 <h2>放入灵感</h2>
 <input id="file" type="file" accept="image/*" hidden>
@@ -31,7 +31,7 @@
 <label for="opacity">胶体不透明度 <output id="opacity-value"></output></label><input type="range" id="opacity" min="0" max="100"></div>
 <div id="spray-tuning" hidden>
 <label for="sprayDensity">喷溅疏密 <output id="sprayDensity-value"></output></label>
-<input type="range" id="sprayDensity" min="0" max="1" step="0.01">
+<input type="range" id="sprayDensity" min="0" max="0.5" step="0.01">
 <label for="sprayLength">拖尾长度 <output id="sprayLength-value"></output></label>
 <input type="range" id="sprayLength" min="0" max="1" step="0.01">
 <label for="randomSeed">随机种子 <output id="randomSeed-value"></output></label>

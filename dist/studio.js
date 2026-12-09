@@ -1,7 +1,7 @@
-import {spraySettings} from './spray.js';
-import {createMetaBallsPreview} from './metaballs-preview.js';
-import {createLiquidMotion, waterColors} from './liquid.js';
-import {analyze, draw, example, generate, liquidEffect, styles} from './record.js';
+import {spraySettings} from './spray.js?v=pvc-20261209';
+import {createMetaBallsPreview} from './metaballs-preview.js?v=pvc-20261209';
+import {createLiquidMotion, waterColors} from './liquid.js?v=pvc-20261209';
+import {analyze, draw, example, generate, liquidEffect, styles} from './record.js?v=pvc-20261209';
 
 const icons = {
   archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9m-9 4h4"/>',
@@ -266,7 +266,7 @@ byId('export').addEventListener('click', () => {
 });
 
 export const editor = {
- get: () => structuredClone(current()),
+ get: () => structuredClone({...current(), ...(current().style === 'splash' ? spraySettings(current()) : {})}),
  load(design) { designs=[structuredClone(design),...generate(design,true).slice(1)]; selected=0; spinning=false; oilTime=0; motion=createLiquidMotion(); lastFrame=0; refresh(); },
  suspend() { ++uploadVersion; cancelAnimationFrame(liquidFrame); liquidFrame=0; lastFrame=0; },
  resume() { refresh(); },

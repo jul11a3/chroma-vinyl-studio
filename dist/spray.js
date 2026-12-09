@@ -1,6 +1,6 @@
 export function spraySettings(design) {
   return {
-    sprayDensity: design.sprayDensity ?? (design.density ?? 58) / 100,
+    sprayDensity: Math.max(0, Math.min(.5, design.sprayDensity ?? (design.density ?? 35) / 100)),
     sprayLength: design.sprayLength ?? .68,
     randomSeed: design.randomSeed ?? ((design.seed ?? 0) & 65535),
     colorIntensity: design.colorIntensity ?? .96
@@ -55,9 +55,9 @@ export const sprayFragment = [
   '    if(head>(.974-.26)*24.) continue;',
   '    float along=radial-head;',
   '    float across=fract(tangential)-(.5+.28*(hash(id+37.2)-.5));',
-  '    float size=mix(.12,.29,hash(id+7.4));',
+  '    float size=mix(.045,.43,pow(hash(id+7.4),2.1));',
   '    float width=size*mix(.68,1.04,texture);',
-  '    float core=length(vec2(along/(size*1.23),across/width));',
+  '    float core=length(vec2(along/(size*mix(.8,2.4,hash(id+9.1))),across/width));',
   '    sharp=max(sharp,active*(1.-smoothstep(.53,1.,core)));',
   '    float tailLength=reach*mix(.52,1.,hash(id+3.2));',
   '    float t=clamp(-along/tailLength,0.,1.);',
@@ -67,7 +67,7 @@ export const sprayFragment = [
   '    haze=max(haze,active*tail*mix(.29,.72,texture)*sprayLength);',
   '  }',
   '  float mask=(1.-smoothstep(.965,.974,r))*smoothstep(.265,.295,r);',
-  '  vec3 softPink=mix(sprayColor,vec3(1.,.52,.84),.34);',
+  '  vec3 softPink=mix(sprayColor,vec3(1.),.12);',
   '  gl_FragColor=vec4(mix(softPink,sprayColor,sharp),max(haze,sharp)*mask*colorIntensity);',
   '}'
 ].join('\n');
@@ -129,7 +129,7 @@ function drawSpray2D(g, settings, color) {
     for (let row=0;row<17;row++) {
       const chance = random();
       const radius = 124+18*(row+random());
-      const size = 2+random()*4;
+      const size = .7+Math.pow(random(),2.1)*13;
       const tail = size*(4+8*settings.sprayLength)*settings.sprayLength + (80+size*12)*extension;
       if (chance >= settings.sprayDensity ** 1.7) continue;
       g.save();
