@@ -1,20 +1,20 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="翻看专辑，亲手设计一张彩胶，再放上唱片机播放你的音乐。"><title>CHROMA 彩胶工坊</title><link rel="stylesheet" href="app.css?v=inline-tools-3"><link rel="stylesheet" href="metaballs-preview.css"><script type="module" src="app.js?v=pvc-20261209"></script></head><body data-scene="gallery">
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="翻看专辑，亲手设计一张彩胶，再放上唱片机播放你的音乐。"><title>CHROMA 彩胶工坊</title><link rel="stylesheet" href="app.css?v=inline-tools-3"><link rel="stylesheet" href="metaballs-preview.css"><link rel="stylesheet" href="instrument.css?v=cr01-20261209"><script type="module" src="app.js?v=pvc-20261209"></script></head><body data-scene="gallery">
 
-<header class="top"><a href="#gallery" class="brand"><span class="brand-disc"></span><span>CHROMA<small>彩胶工坊</small></span></a><nav aria-label="场景导航"><button id="nav-gallery" aria-current="page">专辑架</button><button id="nav-player">唱片机</button></nav><button id="add-album" class="upload-main">＋ <span>上传专辑</span></button></header>
-<main><section id="gallery" class="scene"><div id="shelf" class="shelf" tabindex="0" role="region" aria-label="专辑架，可用左右方向键翻看"><div id="cards" class="cards"></div><button id="skip-opening" class="subtle">跳过开场</button><div id="shelf-empty" hidden><h2>下一张唱片，由你定义。</h2><p>上传一张封面，开始第一张彩胶。</p><button id="empty-upload" class="primary">上传专辑</button></div></div>
+<header class="top"><a href="#gallery" class="brand"><span class="brand-disc"></span><span>CHROMA<small>彩胶工坊 / VINYL LAB</small></span></a><nav aria-label="场景导航"><button id="nav-gallery" aria-current="page"><small>01</small> 专辑架</button><button id="nav-player"><small>02</small> 唱片机</button></nav><div class="header-actions"><span class="system-state"><i></i> LOCAL STUDIO</span><button id="add-album" class="upload-main">＋ <span>上传专辑</span></button></div></header>
+<main><section id="gallery" class="scene"><div id="shelf" class="shelf" tabindex="0" role="region" aria-label="专辑架，可用左右方向键翻看"><div class="archive-heading"><p class="equipment-label"><span class="status-dot"></span> CR–01 / RECORD ARCHIVE</p><h1>好声音。<br>有自己的颜色<span>●</span></h1><p class="archive-description">选一张封面，抽出你的下一张彩胶。</p></div><span class="shelf-axis" aria-hidden="true">33⅓ / 12 INCH / SIDE A</span><div id="cards" class="cards"></div><div class="shelf-scale" aria-hidden="true"><span>001</span><i></i><span>010</span></div><button id="skip-opening" class="subtle">跳过开场 ↗</button><div id="shelf-empty" hidden><h2>下一张唱片，由你定义。</h2><p>上传一张封面，开始第一张彩胶。</p><button id="empty-upload" class="primary">上传专辑</button></div></div>
 <div class="gallery-controls"><div class="shelf-toolbar"><div class="filters" role="group" aria-label="筛选专辑"><button data-filter="all" aria-pressed="true">全部专辑 <span id="album-count">10</span></button><button data-filter="mine" aria-pressed="false">我的作品 <span id="saved-count">0</span></button></div><button id="restore-samples" class="subtle" hidden>恢复示例</button></div><div class="album-caption"><div><p id="album-origin" class="eyebrow">示例专辑</p><h2 id="album-title">Surrender</h2><p id="album-artist">The Chemical Brothers</p></div><div class="album-buttons"><button id="prev-album" class="round" aria-label="上一张专辑">‹</button><span id="album-position" class="mono">01 / 10</span><button id="next-album" class="round" aria-label="下一张专辑">›</button><button id="open-album" class="primary">打开专辑</button><button id="delete-album" class="icon-button" aria-label="删除当前专辑">×</button></div></div>
-<footer class="gallery-footer"><span>滚动、拖动或左右滑动，翻看专辑</span></footer></div>
+<footer class="gallery-footer"><span>↔ 滚动、拖动或左右滑动，翻看专辑</span><span class="equipment-label">SELECT → PRESS → PLAY <b>●</b></span></footer></div>
 <section id="editor" aria-label="专辑预览与编辑" hidden><div class="editor-stage"><div class="open-album-pair"><img id="editor-cover" alt="当前专辑封面"><div class="extracted-disc"><canvas id="disc" width="900" height="900" role="img" aria-label="当前设计的彩色唱片"></canvas></div></div></div>
 <aside id="tool-window" class="tool-window" aria-label="浮窗编辑工具"><div id="tool-handle" class="tool-handle"><button id="back-to-shelf" type="button" aria-label="返回专辑架">返回</button><span>彩胶工具箱</span><button id="delete-editor" type="button">删除专辑</button></div><div class="tool-body">
 <section class="control-section">
-<h2>放入灵感</h2>
+<h2><small>01 / INPUT</small>放入灵感</h2>
 <input id="file" type="file" accept="image/*" hidden>
 <button id="upload" class="upload"><img id="source-image" src="inspiration.jpg" alt=""><span><strong id="image-name">示例灵感图</strong><small>点击或拖入图片</small></span><i data-icon="upload"></i></button>
 <div class="palette-heading"><span>唱片配色</span><button id="lock" class="text-button" aria-pressed="false"><i data-icon="unlock"></i> 锁定配色</button></div>
 <div class="palette" id="palette"></div>
 </section>
 <section class="control-section">
-<h2>挑选工艺</h2>
+<h2><small>02 / PROCESS</small>挑选工艺</h2>
 <div class="techniques" id="techniques" aria-label="唱片工艺">
 <button data-style="clear"><span class="sample clear"></span>透明胶</button>
 <button data-style="splash"><span class="sample splash"></span>喷溅盘</button>
@@ -26,7 +26,7 @@
 </div>
 </section>
 <section class="control-section tuning">
-<h2>调整细节</h2>
+<h2><small>03 / PARAMETERS</small>调整细节</h2>
 <div id="standard-tuning"><label for="density">纹路密度 <output id="density-value"></output></label><input type="range" id="density" min="0" max="100">
 <label for="opacity">胶体不透明度 <output id="opacity-value"></output></label><input type="range" id="opacity" min="0" max="100"></div>
 <div id="spray-tuning" hidden>
@@ -41,9 +41,9 @@
 </div>
 <div id="liquid-tuning" hidden><label for="gooeyness">油层流速 <output id="gooeyness-value"></output></label><input type="range" id="gooeyness" min="0" max="1" step="0.01"><label for="ballCount">流沙密度 <output id="ballCount-value"></output></label><input type="range" id="ballCount" min="0" max="50" step="1"><label for="clumpFactor">分层幅度 <output id="clumpFactor-value"></output></label><input type="range" id="clumpFactor" min="0" max="1.25" step="0.01"></div><label for="label">唱片标签</label><input id="label" maxlength="24" placeholder="输入标签文字">
 </section>
-<section class="control-section"><h2>专辑音乐</h2><button id="editor-music">＋ 添加本地音乐</button><p id="editor-track-count" class="muted">还没有绑定音乐</p><button id="export"><i data-icon="download"></i> 导出彩胶 PNG</button></section></div></aside>
+<section class="control-section"><h2><small>04 / OUTPUT</small>专辑音乐</h2><button id="editor-music">＋ 添加本地音乐</button><p id="editor-track-count" class="muted">还没有绑定音乐</p><button id="export"><i data-icon="download"></i> 导出彩胶 PNG</button></section></div><div class="tool-serial" aria-hidden="true"><span>CHROMA / PRESSING UNIT</span><span>CR–01</span></div></aside>
 </section></section>
-<section id="player" class="scene" hidden><div class="scene-heading"><div><p class="eyebrow">LET THE RECORD PLAY</p><h1>让喜欢的声音，转起来。</h1></div><button id="edit-playing">继续编辑</button></div>
+<section id="player" class="scene" hidden><div class="scene-heading"><div><p class="eyebrow"><span class="status-dot"></span> CR–02 / LISTENING ROOM</p><h1>让声音，转起来<span class="orange-period">●</span></h1></div><button id="edit-playing">↗ 继续编辑</button></div>
 <div class="listening-room"><div class="turntable" id="turntable"><div class="deck-brand">CHROMA<span>STEREO TURNTABLE SYSTEM</span></div><div class="deck-platter"><div class="grooves"></div><img id="playing-disc" alt="已保存的彩胶" hidden><span class="spindle"></span></div><div class="tonearm"><span class="arm-base"></span><span class="arm-shaft"></span><span class="arm-head"></span></div><div class="deck-bottom"><span>33 ⅓ <small>RPM</small></span><button id="deck-play" class="deck-switch" aria-label="播放音乐">播放</button><span class="deck-led" id="deck-led"></span></div></div>
 <aside class="record-info"><div class="now-cover"><img id="playing-cover" src="covers/cover-1.jpg" alt="当前专辑封面"></div><p class="eyebrow" id="player-state">等待放入唱片</p><h2 id="playing-title">给音乐一张自己的唱片</h2><p id="playing-artist" class="muted">保存彩胶后，放到这里。</p><div class="player-controls"><p id="track-title">还没有绑定音乐</p><div class="seek-row"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="音乐播放进度"><span id="duration">0:00</span></div><div class="transport"><button id="previous-track" aria-label="上一首">Ⅰ‹</button><button id="play-toggle" class="play-toggle" aria-label="播放音乐">播放</button><button id="next-track" aria-label="下一首">›Ⅰ</button><button id="repeat" aria-pressed="false">顺序</button></div><div class="volume-row"><button id="mute" aria-label="静音" aria-pressed="false">音量</button><input id="volume" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="音量"></div></div><div class="track-heading"><h3>专辑曲目 <span id="track-count">0</span></h3><button id="add-music">＋ 添加音乐</button></div><ol id="track-list" class="track-list"></ol><p class="storage-note">选择本地音乐，与这张专辑绑定。<br>文件只保存在当前设备的浏览器中。</p></aside></div></section></main>
 <div id="mini-player" class="mini-player" hidden><button id="mini-open"><img id="mini-cover" alt=""><span id="mini-title"></span></button><button id="mini-toggle" aria-label="暂停音乐">暂停</button></div>
