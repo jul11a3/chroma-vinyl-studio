@@ -1,4 +1,7 @@
-import {analyze, draw, example, generate, styles} from './record.js';
+import {spraySettings} from './spray.js';
+import {createMetaBallsPreview} from './metaballs-preview.js';
+import {createLiquidMotion, waterColors} from './liquid.js';
+import {analyze, draw, example, generate, liquidEffect, styles} from './record.js';
 
 const icons = {
   archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9m-9 4h4"/>',
@@ -19,13 +22,6 @@ function setIcon(element, icon) {
 }
 document.querySelectorAll('[data-icon]').forEach((node) => setIcon(node, node.dataset.icon));
 
-const key = 'chroma-collection-1';
-let saved = [];
-try {
-  saved = JSON.parse(localStorage.getItem(key)) || [];
-} catch {
-  saved = [];
-}
 let locked = false;
 let designs = [example, ...generate(example, true).slice(1)];
 let selected = 0;
@@ -34,31 +30,67 @@ let toastTimer, renderFrame;
 
 const current = () => designs[selected];
 const canvas = byId('disc');
-const variantButtons = [];
+let motion = createLiquidMotion();
+let spinning = false;
+let oilTime=0;
+let liquidFrame = 0, lastFrame = 0, activeDesign, pointer;
+let gravity = [0, 0];
+const isLiquid = () => current().style === 'liquid';
+const isLayeredOil = () => isLiquid() && liquidEffect(current()) === 'metaballs';
+function paintPreview() {
+  draw(canvas, current(), {...motion.pose,time:oilTime}, false, 480);
+}
+function animateLiquid(now) {
+  liquidFrame = 0;
+  if (!isLiquid()) return;
+  const dt = lastFrame ? (now - lastFrame) / 1000 : 1 / 60;
+  lastFrame = now;
+  const moving = motion.step(dt, ...gravity, spinning);
+  const flowing = isLayeredOil() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (flowing) oilTime += Math.min(dt,.1);
+  paintPreview();
+  if (moving || flowing) wakeLiquid();
+  else lastFrame = 0;
+}
+function wakeLiquid() {
+  if (isLiquid() && !liquidFrame) liquidFrame = requestAnimationFrame(animateLiquid);
+}
+function syncPreview() {
+  const liquid = isLiquid();
+  if (activeDesign && (activeDesign.seed !== current().seed || activeDesign.style !== current().style || liquidEffect(activeDesign) !== liquidEffect(current()))) {
+    motion = createLiquidMotion();
+    lastFrame = 0;
+  }
+  activeDesign = current();
+  canvas.classList.toggle('liquid-preview', liquid);
+  wakeLiquid();
+}
+function discPoint(event) {
+  const bounds = canvas.getBoundingClientRect();
+  return [(event.clientX-bounds.left)/bounds.width*2-1,
+    (event.clientY-bounds.top)/bounds.height*2-1];
+}
+canvas.addEventListener('pointerdown', event => {
+  if (!isLiquid() || pointer || event.button !== 0) return;
+  const point = discPoint(event);
+  if (Math.hypot(...point) >= .973) return;
+  pointer = {id:event.pointerId, point};
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener('pointermove', event => {
+  if (!isLiquid() || pointer?.id !== event.pointerId) return;
+  const [x, y] = discPoint(event);
+  const [px, py] = pointer.point;
+  motion.kick(x-px, y-py, px*y-py*x);
+  pointer.point = [x, y];
+  wakeLiquid();
+});
+canvas.addEventListener('lostpointercapture', () => { pointer = undefined; });
 const colorInputs = [];
 function toast(message) {
   byId('toast').textContent = message;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { byId('toast').textContent = ''; }, 3200);
-}
-function miniature(size) {
-  const thumbnail = document.createElement('canvas');
-  thumbnail.width = thumbnail.height = size;
-  thumbnail.setAttribute('aria-hidden', 'true');
-  return thumbnail;
-}
-for (let i = 0; i < 3; i++) {
-  const button = document.createElement('button');
-  button.className = 'variant';
-  const name = document.createElement('span');
-  name.textContent = '方案 0' + (i + 1);
-  button.append(miniature(130), name);
-  button.addEventListener('click', () => {
-    selected = i;
-    refresh();
-  });
-  byId('variants').append(button);
-  variantButtons.push(button);
 }
 for (let i = 0; i < 4; i++) {
   const swatch = document.createElement('label');
@@ -80,22 +112,23 @@ for (let i = 0; i < 4; i++) {
 function renderSelected() {
   cancelAnimationFrame(renderFrame);
   renderFrame = requestAnimationFrame(() => {
-    draw(canvas, current());
-    draw(variantButtons[selected].firstElementChild, current());
+    paintPreview();
   });
 }
 function update(changes) {
+  document.dispatchEvent(new CustomEvent('design-changed'));
   designs[selected] = {...current(), ...changes};
   renderSelected();
 }
 function setRange(id, value) {
   const input = byId(id);
   input.value = value;
-  input.style.setProperty('--fill', value + '%');
-  byId(id + '-value').textContent = value + '%';
-}
-function refreshThumbnails() {
-  variantButtons.forEach((button, i) => draw(button.firstElementChild, designs[i]));
+  const percentage = (value - Number(input.min)) / (Number(input.max) - Number(input.min)) * 100;
+  input.style.setProperty('--fill', percentage + '%');
+  const display = ['gooeyness', 'clumpFactor', 'sprayDensity', 'sprayLength', 'colorIntensity'].includes(id)
+    ? value.toFixed(2)
+    : ['ballCount', 'randomSeed'].includes(id) ? value : value + '%';
+  byId(id + '-value').textContent = display;
 }
 function refresh() {
   const design = current();
@@ -111,22 +144,31 @@ function refresh() {
   });
   setRange('density', design.density);
   setRange('opacity', design.opacity);
+  setRange('gooeyness', design.gooeyness ?? .75);
+  setRange('ballCount', design.ballCount ?? 15);
+  setRange('clumpFactor', design.clumpFactor ?? .8);
+  const spray = design.style === 'splash';
+  if (spray) {
+    for (const [id, value] of Object.entries(spraySettings(design))) setRange(id, value);
+  }
+  byId('spray-tuning').hidden = !spray;
+  byId('standard-tuning').hidden = isLayeredOil() || spray;
+  byId('liquid-tuning').hidden = !isLayeredOil();
+  const effects = byId('liquid-effects');
+  effects.hidden = !isLiquid();
+  for (const button of effects.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', button.dataset.liquidEffect === liquidEffect(design));
+  }
   byId('label').value = design.label;
-  byId('finish').textContent = styles[design.style];
-  variantButtons.forEach((button, i) => button.setAttribute('aria-pressed', i === selected));
-  byId('saved-count').textContent = saved.length;
+  syncPreview();
   renderSelected();
 }
 function newBatch(source) {
+  document.dispatchEvent(new CustomEvent('design-changed'));
   designs = generate(source, locked);
   selected = 0;
-  refreshThumbnails();
   refresh();
 }
-byId('generate').addEventListener('click', () => {
-  newBatch(current());
-  toast('已生成 3 个新方案');
-});
 byId('lock').addEventListener('click', (event) => {
   locked = !locked;
   event.currentTarget.setAttribute('aria-pressed', locked);
@@ -136,10 +178,26 @@ byId('lock').addEventListener('click', (event) => {
 byId('techniques').addEventListener('click', (event) => {
   const button = event.target.closest('button[data-style]');
   if (!button) return;
-  update({style: button.dataset.style});
+  const style = button.dataset.style;
+  const design = current();
+  const changes = {style};
+  if (style === 'liquid' && design.style !== 'liquid') {
+    if (!locked && design.colors.every((color, i) => color === example.colors[i])) changes.colors = [...waterColors];
+    if (design.label === example.label) changes.label = 'THE 1975';
+  } else if (design.style === 'liquid' && style !== 'liquid') {
+    if (!locked && design.colors.every((color, i) => color === waterColors[i])) changes.colors = [...example.colors];
+    if (design.label === 'THE 1975') changes.label = example.label;
+  }
+  update(changes);
   refresh();
 });
-for (const id of ['density', 'opacity']) {
+byId('liquid-effects').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-liquid-effect]');
+  if (!button || !isLiquid() || button.dataset.liquidEffect === liquidEffect(current())) return;
+  update({liquidEffect: button.dataset.liquidEffect});
+  refresh();
+});
+for (const id of ['density', 'opacity', 'gooeyness', 'ballCount', 'clumpFactor', 'sprayDensity', 'sprayLength', 'randomSeed', 'colorIntensity']) {
   byId(id).addEventListener('input', (event) => {
     const value = Number(event.target.value);
     setRange(id, value);
@@ -179,46 +237,16 @@ async function importImage(file) {
     toast('正在提取图片配色…');
     const image = await analyze(file);
     if (version !== uploadVersion) return;
-    if (locked) {
-      locked = false;
-      byId('lock').setAttribute('aria-pressed', 'false');
-      setIcon(byId('lock').firstElementChild, 'unlock');
-    }
-    newBatch({...current(), ...image});
+    const keep = locked || !confirm('是否用新封面重新提取唱片配色？取消将保留当前配色。');
+    newBatch({...current(), ...image, ...(keep ? {colors:[...current().colors]} : {})});
     toast('已从图片提取 4 种颜色');
   } catch {
     if (version === uploadVersion) toast('无法分析这张图片，请试试 JPEG、PNG 或 WebP');
   }
 }
 
-byId('spin').addEventListener('click', (event) => {
-  const spinning = canvas.classList.toggle('spinning');
-  const button = event.currentTarget;
-  button.setAttribute('aria-pressed', spinning);
-  setIcon(button.firstElementChild, spinning ? 'pause' : 'play');
-  button.lastElementChild.textContent = spinning ? '暂停旋转' : '旋转预览';
-});
-function persist(next) {
-  try {
-    localStorage.setItem(key, JSON.stringify(next));
-    saved = next;
-    byId('saved-count').textContent = saved.length;
-    return true;
-  } catch {
-    toast('本地存储不可用或已满，仍可导出 PNG');
-    return false;
-  }
-}
-byId('save').addEventListener('click', () => {
-  const design = current();
-  if (saved.some((item) => JSON.stringify(item.design) === JSON.stringify(design))) {
-    toast('这个方案已在收藏中');
-    return;
-  }
-  if (persist([{id: crypto.randomUUID(), design}, ...saved])) toast('已存入我的收藏');
-});
 byId('export').addEventListener('click', () => {
-  draw(canvas, current());
+  draw(canvas, current(), {...motion.pose,time:oilTime});
   const name = (current().label.trim() || 'CHROMA').replace(/[\\/:*?"<>|]/g, '-');
   canvas.toBlob((blob) => {
     if (!blob) {
@@ -236,46 +264,12 @@ byId('export').addEventListener('click', () => {
     toast('已导出 900 × 900 PNG');
   }, 'image/png');
 });
-const library = byId('library');
-function renderLibrary() {
-  const list = byId('library-list');
-  list.replaceChildren();
-  if (!saved.length) {
-    const message = document.createElement('p');
-    message.textContent = '收藏的唱片会出现在这里。';
-    list.append(message);
-  }
-  saved.forEach(({id, design}) => {
-    const row = document.createElement('div');
-    row.className = 'library-row';
-    const open = document.createElement('button');
-    const caption = document.createElement('span');
-    const preview = miniature(120);
-    caption.textContent = (design.label || '无标题唱片') + ' · ' + styles[design.style];
-    open.append(preview, caption);
-    draw(preview, design);
-    open.addEventListener('click', () => {
-      designs = [design, ...generate(design, locked).slice(1)];
-      selected = 0;
-      refreshThumbnails();
-      refresh();
-      library.close();
-      toast('已打开收藏的唱片');
-    });
-    const remove = document.createElement('button');
-    remove.textContent = '移除';
-    remove.setAttribute('aria-label', '移除 ' + (design.label || '无标题唱片'));
-    remove.addEventListener('click', () => {
-      if (persist(saved.filter((item) => item.id !== id))) renderLibrary();
-    });
-    row.append(open, remove);
-    list.append(row);
-  });
-}
-byId('collection').addEventListener('click', () => {
-  renderLibrary();
-  library.showModal();
-});
-byId('close-library').addEventListener('click', () => library.close());
-refreshThumbnails();
+
+export const editor = {
+ get: () => structuredClone(current()),
+ load(design) { designs=[structuredClone(design),...generate(design,true).slice(1)]; selected=0; spinning=false; oilTime=0; motion=createLiquidMotion(); lastFrame=0; refresh(); },
+ suspend() { ++uploadVersion; cancelAnimationFrame(liquidFrame); liquidFrame=0; lastFrame=0; },
+ resume() { refresh(); },
+ capture() { draw(canvas,current(),{...motion.pose,time:oilTime}); return canvas.toDataURL("image/png"); }
+};
 refresh();
