@@ -108,3 +108,51 @@ dialog{border-radius:6px;background:#e9e9df;border-color:#aaa99c;box-shadow:inse
   #player{width:calc(100% - 32px)}.scene-heading{padding:26px 0 20px;gap:12px;flex-wrap:nowrap}.scene-heading h1{font-size:26px}.scene-heading .eyebrow{font-size:8px;margin-bottom:12px}.scene-heading>button{font-size:10px;white-space:nowrap;padding:6px 9px}.orange-period{font-size:8px;margin-left:5px}.listening-room{display:flex;gap:32px;padding:28px 0 40px}.turntable{width:100%;max-width:520px}.record-info{width:100%;max-width:520px;padding:20px}.gallery-footer span:nth-child(2){display:block}.transport{gap:14px}.track-list{max-height:250px}
 }
 @media(max-width:370px){.brand{font-size:20px}.brand small{font-size:6px}.top nav button{padding:5px 6px;font-size:10px}.archive-heading h1{font-size:25px}.gallery-footer .equipment-label{display:none}.scene-heading h1{font-size:23px}}
+
+/* Gridray measured layout: shared spacing and control sizes, in CSS pixels. */
+:root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--radius-control:4px;--radius-case:8px;--control-small:32px;--control-normal:40px}
+button{padding:8px 12px;line-height:20px;border-radius:var(--radius-control)}
+.top{min-height:96px}.top nav button{padding:0 32px}.brand small{margin-top:8px}.brand-disc{width:36px}.system-state{gap:8px}
+.upload-main{height:44px;padding:8px 16px}.archive-heading .equipment-label{margin-bottom:24px}.archive-description{margin-top:16px}
+.shelf-scale{gap:8px}.shelf-scale i{height:8px;width:168px}
+.filters button{height:32px;min-height:32px;padding:4px 12px;line-height:20px}.filters button:first-child{border-radius:4px 0 0 4px}.filters button:last-child{border-radius:0 4px 4px 0}
+.album-caption{min-height:104px}.album-caption>div:first-child{grid-template-columns:112px auto;column-gap:24px;row-gap:4px}.album-caption p,.album-caption h2{margin:0}.album-caption h2{line-height:32px}.album-caption #album-artist{line-height:16px}.album-caption #album-origin{height:48px}
+.album-buttons{gap:8px}.album-buttons .round{height:36px;border-radius:4px}.album-buttons .mono{min-width:88px;height:36px;padding:8px;line-height:20px}.album-buttons .primary{padding:8px 24px;margin-left:16px;height:40px}
+#gallery .gallery-footer{padding:16px 0}
+#gallery #editor{top:96px}#gallery #editor .editor-stage{width:calc(100% - 432px);min-height:calc(100dvh - 96px);border-radius:0}
+.tool-window{top:120px;border-radius:var(--radius-case);max-height:calc(100dvh - 144px)}.tool-handle{border-radius:8px 8px 0 0;padding:12px;gap:8px}
+#gallery #back-to-shelf,#gallery #delete-editor{height:32px;min-height:32px;padding:4px 8px}
+.tool-body{padding:0 16px}.control-section{display:flex;flex-direction:column;gap:12px;padding:24px 0}.control-section h2{line-height:20px;margin:0;gap:8px}.control-section h2 small{line-height:16px}
+.upload{height:64px;min-height:64px;padding:8px;gap:12px;border-radius:4px}.upload img{width:44px}.upload strong{line-height:20px}.upload small{line-height:16px;margin-top:4px}
+.palette-heading{margin:0;font-size:12px;line-height:20px}.palette-heading button{height:28px;min-height:28px;padding:2px 4px;line-height:20px}
+.palette{gap:8px;margin:0}.swatch{line-height:12px}.swatch input{margin:0 0 4px}.techniques{gap:8px}.techniques button{padding:8px;line-height:20px}
+.liquid-effects{gap:8px;margin:0}.liquid-effects button{height:40px;min-height:40px;padding:8px 4px;line-height:20px}
+.tuning label{line-height:20px;margin:0}.tuning output{padding:0 4px;line-height:20px}
+#standard-tuning:not([hidden]),#spray-tuning:not([hidden]),#liquid-tuning:not([hidden]){display:grid;gap:8px}
+input[type=range]{height:24px;margin:0} .tuning input[type=range]{margin-bottom:8px}
+input[type=range]::-webkit-slider-thumb{width:16px;height:24px;margin-top:-10px}input[type=range]::-moz-range-thumb{width:16px;height:24px}
+#label,#album-name,#artist-name{height:40px;padding:8px;line-height:20px}
+.control-section p{margin:0;line-height:20px}.control-section>button{min-height:40px}.tool-serial{gap:16px;padding:12px 16px;line-height:12px}
+#player{width:calc(100% - 64px);max-width:1500px}.scene-heading{padding:32px 0}.scene-heading .eyebrow{margin-bottom:16px}.listening-room{gap:48px;padding:32px 0 64px}.turntable{border-radius:8px}
+.deck-bottom{padding-top:12px}.deck-switch{height:36px;min-height:36px;padding:4px 12px;border-radius:4px}
+.record-info{padding:24px;border-radius:8px;display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:12px}
+.record-info:before{grid-column:1/-1;padding-bottom:12px;margin:0;line-height:16px}.record-info>.eyebrow{grid-column:1;margin:0;line-height:16px}.record-info>h2{grid-column:1;line-height:32px}.record-info>p.muted{grid-column:1;margin:0;line-height:20px}
+.now-cover{float:none;margin:0;grid-column:2;grid-row:2/5;align-self:start}.now-cover img{width:64px;display:block}
+.player-controls,.track-heading,.track-list,.storage-note{grid-column:1/-1}.player-controls{margin:12px 0 0;padding:16px;border-radius:4px}
+#track-title{line-height:20px;margin:0 0 16px}.seek-row,.volume-row{gap:8px}.seek-row{height:24px}.seek-row span{line-height:20px}
+.transport{gap:8px;margin:16px 0}.transport button,.volume-row button{height:40px;min-height:40px;padding:8px 12px;line-height:20px;border-radius:4px}.transport .play-toggle{width:56px;height:44px;min-height:44px;padding:8px}
+.track-heading{margin:0;gap:8px}.track-heading h3{margin:0;line-height:20px}.track-heading button{height:32px;min-height:32px;padding:4px 8px}
+.track-list{margin:0}.track-row{gap:8px;padding:4px 0}.track-row button{height:32px;min-height:32px;padding:4px 8px;line-height:20px}.storage-note{margin:0;line-height:20px}
+dialog{border-radius:8px}.dialog-head{gap:8px}.dialog-head h2{line-height:28px}.crop-position{gap:16px}dialog label{margin:12px 0 8px;line-height:20px}#confirm-upload{margin-top:16px}#toast{border-radius:4px}
+@media(max-width:1100px) and (min-width:761px){#gallery #editor .editor-stage{width:calc(100% - 392px)}.listening-room{gap:32px}}
+@media(max-width:760px){
+ .top{min-height:80px;gap:8px}.top nav{gap:4px}.top nav button{height:40px;padding:8px;border-radius:4px}.upload-main{height:40px;min-height:40px;padding:8px}
+ .archive-heading{left:16px;top:24px}.archive-heading .equipment-label{margin-bottom:16px}.archive-description{margin-top:12px}.shelf-scale{left:16px;bottom:16px}.shelf-toolbar{height:56px}.shelf-scale i{width:88px}
+ .filters button{padding:4px 8px}.album-caption{padding:16px 0;gap:16px;min-height:144px}.album-caption>div:first-child{grid-template-columns:80px auto;column-gap:16px;row-gap:4px}.album-caption #album-origin{height:48px}.album-buttons{gap:8px}.album-buttons .round{height:32px}.album-buttons .mono{min-width:80px;height:32px;padding:6px 8px}.album-buttons .primary{padding:8px 16px;margin-left:auto}.icon-button{width:32px;height:32px;min-height:32px}
+ #gallery .gallery-footer{padding:12px 0}#gallery #editor{top:80px}#gallery #editor .editor-stage{width:100%;min-height:44dvh}.tool-window{top:auto;max-height:none}.tool-body{padding:0 16px}.control-section{padding:24px 0}.tool-serial{padding:12px 16px}
+ .scene-heading{padding:24px 0;gap:12px}.scene-heading .eyebrow{margin-bottom:12px}.scene-heading>button{padding:8px;font-size:10px;min-height:40px}.listening-room{gap:32px;padding:32px 0 48px}.record-info{padding:20px}.transport{gap:8px}
+ .album-buttons{display:grid;grid-template-columns:32px 80px 32px minmax(0,1fr) 32px}.album-buttons .mono{padding:8px;line-height:16px}.album-buttons .primary{margin:0;width:100%}
+ .turntable{aspect-ratio:1}.deck-bottom{height:48px;padding-top:8px}
+}
+.tool-serial{border-radius:0 0 8px 8px}
+.volume-row button{flex-shrink:0;white-space:nowrap}.volume-row input{width:0;min-width:0;flex:1}.transport button{white-space:nowrap}
