@@ -1,0 +1,18 @@
+@font-face {
+  font-family: "ZLabs Round Pixel";
+  src: url("fonts/ZLabsRoundPix_12px_M_CN.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --studio-font: "ZLabs Round Pixel", "Microsoft YaHei", sans-serif;
+  --mono: var(--studio-font);
+  font-synthesis: none;
+}
+
+/* Cover every label, input and generated caption, including older font shorthands. */
+body, body *, body::before, body::after, body *::before, body *::after {
+  font-family: var(--studio-font) !important;
+}

@@ -6,12 +6,13 @@ const types = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
-  '.jpg': 'image/jpeg'
+  '.jpg': 'image/jpeg',
+  '.ttf': 'font/ttf'
 };
 
 const server = http.createServer(async (request, response) => {
   const filename = new URL(request.url, 'http://localhost').pathname.slice(1) || 'index.html';
-  if (!/^(?:covers\/)?[a-zA-Z0-9_-]+\.(html|css|js|jpg)$/.test(filename)) {
+  if (!/^(?:(?:covers|fonts)\/)?[a-zA-Z0-9_-]+\.(html|css|js|jpg|ttf)$/.test(filename)) {
     response.writeHead(404).end();
     return;
   }
