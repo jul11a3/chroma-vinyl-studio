@@ -1,0 +1,61 @@
+/* Album Atlas-inspired corner information: hairlines, clipped text reveals. */
+#gallery .shelf {
+  height:calc(100dvh - 96px);
+  min-height:640px;
+  margin:0;
+  border:0;
+  background:var(--paper);
+}
+#gallery .shelf::before,#gallery .shelf::after,.shelf-axis,.shelf-scale { display:none; }
+.archive-panel {
+  position:absolute;
+  z-index:240;
+  width:clamp(280px,27vw,440px);
+  color:var(--ink);
+  font-size:16px;
+  line-height:24px;
+  user-select:text;
+  cursor:auto;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#aaa99d transparent;
+  background:var(--paper);
+}
+.archive-tracks { top:24px;left:32px;max-height:calc(100% - 48px); }
+.archive-details { right:32px;bottom:24px;max-height:calc(100% - 48px); }
+.archive-panel ol,.archive-panel dl { list-style:none;padding:0;margin:0; }
+.archive-row { border-bottom:1px solid currentColor;overflow:hidden;height:48px; }
+.archive-line { display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:8px 0;min-height:0;height:100%; }
+.archive-value { display:block;min-width:0;margin:0;flex:1;overflow:hidden;white-space:nowrap; }
+.archive-scroll { display:flex;width:max-content;min-width:100%;gap:32px; }
+.archive-scroll>span { flex-shrink:0; }
+.archive-details .archive-scroll:not(.overflowing) { justify-content:flex-end; }
+.archive-scroll.overflowing { justify-content:flex-start; }
+.archive-number { flex-shrink:0;font-variant-numeric:tabular-nums;min-width:24px;text-align:right; }
+.archive-line dt { flex-shrink:0; }
+.archive-details .archive-value { text-align:right; }
+#archive-note { margin:16px 0 0;line-height:24px;color:var(--muted); }
+#gallery #skip-opening { right:32px;top:16px;bottom:auto;z-index:250; }
+#gallery.editing-album>.shelf { visibility:hidden;pointer-events:none; }
+#player .listening-room { padding-top:40px; }
+.archive-panel:focus-visible { outline:2px solid var(--accent);outline-offset:4px; }
+@media(min-width:761px) and (max-width:1100px){
+  .archive-panel{width:256px;}
+  .archive-tracks{left:24px;max-height:calc(100% - 48px);}
+  .archive-details{right:24px;}
+  .archive-line{gap:12px;}
+}
+@media(max-width:760px){
+  #gallery .shelf{height:auto;min-height:calc(100dvh - 144px);display:grid;grid-template-columns:minmax(0,1fr);padding:24px 16px;gap:32px;overflow:hidden;}
+  #gallery .cards{position:relative;inset:auto;height:360px;grid-row:2;grid-column:1;overflow:hidden;}
+  #gallery .album-card{top:50%;left:44%;width:clamp(144px,40vw,220px);}
+  .archive-panel{position:relative;width:100%;max-height:none;top:auto;left:auto;bottom:auto;right:auto;z-index:240;}
+  .archive-tracks{grid-row:1;max-height:240px;}
+  .archive-details{grid-row:3;}
+  .archive-line{padding:8px 0;}
+  #gallery #skip-opening{top:auto;bottom:16px;right:16px;}
+  #gallery #shelf-empty{min-height:600px;}
+  #player .listening-room{padding-top:32px;}
+}
+@media(prefers-reduced-motion:reduce){.archive-panel,.archive-line{animation:none!important;transition:none!important;}}

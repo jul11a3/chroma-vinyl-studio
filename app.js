@@ -1,15 +1,19 @@
 import {editor} from './studio.js?v=pvc-20261209';
 import {analyze, draw, example, generate} from './record.js?v=pvc-20261209';
+import {albumArchive} from './album-archive.js?v=atlas-20261214';
 
 const $ = id => document.getElementById(id);
 const on = (id, fn) => $(id).addEventListener('click', fn);
-const samples = ['Surrender','Cross','蓝色漩涡','山野漫游','头盔','青色光环','For That Beautiful Feeling','晨雾','In Silico','Nocturnal'].map((title, i) => ({
-  id:'sample-' + (i + 1), title, cover:i===4?'covers/cover-5-ram.jpg':'covers/cover-' + (i+1) + '.jpg', sample:true,
-  artist:({0:'The Chemical Brothers',1:'Justice',6:'The Chemical Brothers',8:'Pendulum'})[i] || ''
-}));
+const archiveOrder = [8,9,1,2,10,3,4,5,6,7];
+const samples = archiveOrder.map((archiveId, i) => {
+  const entry = albumArchive.find(item=>item.id===archiveId);
+  return {id:'sample-' + (i + 1), archiveId, title:entry.name,
+    cover:i===4?'covers/cover-5-ram.jpg':'covers/cover-' + (i+1) + '.jpg', sample:true,
+    artist:entry.artist==='—'?'':entry.artist};
+});
 const audio = $('audio');
 audio.volume = .7;
-let albums = [], hidden = [], selected = samples[0].id, filter = 'all';
+let albums = [], hidden = [], selected = samples[0].id;
 let scene = 'gallery', draft, dirty = false, mounted, activeTrack, audioURL, playing = false;
 let toastTimer, undo, loadingAlbum = 0, busy = false;
 let albumTransition;
@@ -72,7 +76,7 @@ $('confirm-dialog').addEventListener('close',()=>{
   pendingDialog=null;
   resolve?.($('confirm-dialog').returnValue);
 });
-const visibleAlbums = () => filter === 'mine' ? albums : [...albums,...samples.filter(a=>!hidden.includes(a.id))];
+const visibleAlbums = () => [...albums,...samples.filter(a=>!hidden.includes(a.id))];
 function replaceOldHelmetCover(album) {
   const update = source => typeof source === 'string' && /(?:^|\/)covers\/cover-5\.jpg(?:[?#].*)?$/.test(source)
     ? 'covers/cover-5-ram.jpg' : source;
@@ -126,17 +130,63 @@ function renderShelf() {
   });
   for(const card of old.values()) card.remove();
   $('shelf-empty').hidden=Boolean(album);
-  $('album-origin').textContent=album?.sample?'示例专辑':album?'我的作品':'专辑架';
-  $('album-title').textContent=album?.title||'还没有作品';
-  $('album-artist').textContent=album?.artist||'';
-  $('album-position').textContent=album ? String(current+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0'):'00 / 00';
-  $('album-count').textContent=albums.length+samples.length-hidden.length;
-  $('saved-count').textContent=albums.length;
-  $('restore-samples').hidden=!hidden.length;
-  $('prev-album').disabled=current<=0;
-  $('next-album').disabled=!album||current>=list.length-1;
-  $('open-album').disabled=$('delete-album').disabled=!album;
-  for(const button of document.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed',String(button.dataset.filter===filter));
+  renderArchivePanels(album);
+}
+
+let archivePanelKey;
+function renderArchivePanels(album) {
+  const key = JSON.stringify([album?.id,album?.title,album?.artist,innerWidth,(album?.tracks||[]).map(t=>t.title)]);
+  if (key===archivePanelKey) return;
+  archivePanelKey=key;
+  const tracksPanel=$('archive-tracks'), detailsPanel=$('archive-details');
+  tracksPanel.hidden=detailsPanel.hidden=!album;
+  if (!album) return;
+  const sampleIndex = Number(/^sample-(\d+)$/.exec(album.id)?.[1]) - 1;
+  const entry = albumArchive.find(item=>item.id===(album.archiveId||archiveOrder[sampleIndex]));
+  const tracks = entry?.tracks || (album.tracks||[]).map(track=>track.title);
+  $('archive-track-list').replaceChildren(...(tracks.length?tracks:['暂无曲目信息']).map((title,index)=>{
+    const row=document.createElement('li');row.className='archive-row';
+    const line=document.createElement('div');line.className='archive-line';
+    const value=document.createElement('span');value.className='archive-value';value.textContent=title;
+    const number=document.createElement('span');number.className='archive-number';number.textContent=tracks.length?String(index+1):'—';
+    line.append(value,number);row.append(line);return row;
+  }));
+  const fields=[['Name',album.title],['Artist',album.artist||entry?.artist||'—'],
+    ['Release',entry?.release||'—'],['Tracks',entry?.trackCount||String(tracks.length)],['Genres',entry?.genres||'—']];
+  $('archive-detail-list').replaceChildren(...fields.map(([label,text])=>{
+    const row=document.createElement('div');row.className='archive-row';
+    const line=document.createElement('div');line.className='archive-line';
+    const term=document.createElement('dt');term.textContent=label;
+    const value=document.createElement('dd');value.className='archive-value';value.textContent=text;
+    line.append(term,value);row.append(line);return row;
+  }));
+  const notes=(entry?.notes||[]).join(' ');
+  $('archive-note').textContent=notes;$('archive-note').hidden=!notes;
+  for(const panel of [tracksPanel,detailsPanel]){
+    panel.scrollTop=0;
+    panel.getAnimations({subtree:true}).forEach(animation=>animation.cancel());
+    if(reduced.matches) continue;
+    panel.animate([{clipPath:panel===tracksPanel?'inset(0 100% 0 0)':'inset(0 0 0 100%)'},{clipPath:'inset(0 0 0 0)'}],
+      {duration:550,easing:'cubic-bezier(.22,.8,.2,1)'});
+    panel.querySelectorAll('.archive-line').forEach((line,index)=>line.animate(
+      [{transform:'translateY(105%)'},{transform:'translateY(0)'}],
+      {duration:600,delay:350+index*20,easing:'cubic-bezier(.22,.8,.2,1)',fill:'backwards'}));
+  }
+  requestAnimationFrame(()=>{
+    for(const value of document.querySelectorAll('.archive-value')) {
+      const text=value.textContent;
+      const strip=document.createElement('span');strip.className='archive-scroll';
+      const copy=document.createElement('span');copy.textContent=text;strip.append(copy);value.replaceChildren(strip);
+      if(strip.scrollWidth<=value.clientWidth+1 || reduced.matches) continue;
+      value.title=text;
+      const separator=document.createElement('span');separator.textContent='▪';separator.setAttribute('aria-hidden','true');
+      const duplicate=copy.cloneNode(true);duplicate.setAttribute('aria-hidden','true');
+      strip.append(separator,duplicate);strip.classList.add('overflowing');
+      const distance=duplicate.offsetLeft-copy.offsetLeft;
+      strip.animate([{transform:'translateX(0)'},{transform:`translateX(-${distance}px)`}],
+        {duration:distance/25*1000,delay:1500,iterations:Infinity,easing:'linear'});
+    }
+  });
 }
 function stepAlbum(direction) {
   const list=visibleAlbums();
@@ -152,7 +202,7 @@ shelf.addEventListener('keydown',event=>{
   stepAlbum(event.key==='ArrowLeft'?-1:1);
 });
 shelf.addEventListener('pointerdown',event=>{
-  if(event.button!==0 || event.target.closest('#shelf-empty, #skip-opening')) return;
+  if(event.button!==0 || event.target.closest('#shelf-empty, #skip-opening, .archive-panel')) return;
   if (shelf.classList.contains('intro-running')) closeOpening();
   startSwipe={id:event.pointerId,x:event.clientX,y:event.clientY};
 });
@@ -179,6 +229,7 @@ shelf.addEventListener('pointerup',finishSwipe);
 shelf.addEventListener('pointercancel',finishSwipe);
 let wheelTimer;
 shelf.addEventListener('wheel', event => {
+  if(event.target.closest('.archive-panel')) return;
   if (event.ctrlKey || visibleAlbums().length < 2 || startSwipe) return;
   const amount = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
   if (!amount) return;
@@ -204,12 +255,7 @@ window.addEventListener('resize',()=>{
   renderShelf();
   if(innerWidth<=760) resetTools();
 });
-document.querySelectorAll('[data-filter]').forEach(button=>button.onclick=()=>{filter=button.dataset.filter;renderShelf();});
-on('prev-album',()=>stepAlbum(-1));
-on('next-album',()=>stepAlbum(1));
 const selectedAlbum = () => visibleAlbums().find(a=>a.id===selected);
-on('open-album',()=>openAlbum(selectedAlbum()));
-on('restore-samples',async()=>{if(await persist(albums,[])){filter='all';renderShelf();toast('已恢复示例封面');}});
 
 function show(name) {
   if (name !== 'editor') finishAlbumTransition();
@@ -219,6 +265,7 @@ function show(name) {
     markDirty(false);
   }
   scene=name;
+  if(name==='gallery') renderShelf();
   if(name!=='gallery') closeOpening();
   document.body.dataset.scene=name==='player'?'player':'gallery';
   $('gallery').hidden=name==='player';
@@ -228,8 +275,6 @@ function show(name) {
   shelf.hidden=false;
   $('gallery').classList.toggle('editing-album',name==='editor');
   shelf.inert=name==='editor';
-  const galleryControls=document.querySelector('.gallery-controls');
-  galleryControls.inert=name==='editor';
   $('nav-gallery').toggleAttribute('aria-current',name!=='player');
   $('nav-player').toggleAttribute('aria-current',name==='player');
   $(name==='player'?'nav-player':'nav-gallery').setAttribute('aria-current','page');
@@ -388,7 +433,6 @@ on('nav-gallery',()=>go('gallery'));
 on('back-to-shelf',()=>go('gallery'));
 on('nav-player',()=>go('player'));
 on('mini-open',()=>go('player'));
-on('edit-playing',()=>openAlbum(mounted));
 document.querySelector('.brand').onclick=event=>{event.preventDefault();go('gallery');};
 window.addEventListener('beforeunload',event=>{if(scene==='editor'&&dirty){event.preventDefault();event.returnValue='';}});
 
@@ -403,7 +447,6 @@ async function deleteAlbum(album) {
   if(draft?.id===album.id){draft=null;markDirty(false);show('gallery');}
   $('undo-bar').hidden=false;
 }
-on('delete-album',()=>deleteAlbum(selectedAlbum()));
 on('delete-editor',()=>deleteAlbum(draft));
 on('undo-delete',async()=>{
   if(!undo) return;
@@ -411,7 +454,7 @@ on('undo-delete',async()=>{
   const next=[...albums];
   if(!album.sample && wasIndex>=0) next.splice(wasIndex,0,album);
   if(await persist(next,hidden.filter(id=>id!==album.id),null)){
-    selected=album.id;filter=album.sample?'all':filter;renderShelf();
+    selected=album.id;renderShelf();
     undo=null;$('undo-bar').hidden=true;
   }
 });
@@ -585,7 +628,7 @@ function renderPlayer(){
   }
   disc.hidden=!mounted?.disc;
   if(mounted?.disc&&disc.getAttribute('src')!==mounted.disc) disc.src=mounted.disc;
-  $('edit-playing').disabled=$('add-music').disabled=!mounted;
+  $('add-music').disabled=!mounted;
   $('track-count').textContent=tracks.length;
   $('track-title').textContent=activeTrack?.title||'还没有绑定音乐';
   const current=tracks.findIndex(t=>t.id===activeTrack?.id);
